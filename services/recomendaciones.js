@@ -68,17 +68,27 @@ async function rankingDeOrganizacion(idOrganizacion) {
   return filas
 }
 
-/** Libros que no se le deben recomendar: ya recomendados o ya pedidos. */
-async function librosExcluidos(idUsuario) {
+/**
+ * Libros que no se le deben recomendar a cada usuario (ya recomendados o ya
+ * pedidos), de todos los lectores juntos en una sola consulta para no hacer
+ * una por lector. Devuelve un Map idUsuario -> Set de ids de libro.
+ */
+async function librosExcluidos(idsUsuarios) {
+  const excluidos = new Map(idsUsuarios.map((id) => [id, new Set()]))
+  if (idsUsuarios.length === 0) return excluidos
+
   const [filas] = await pool.query(
-    `SELECT id_libro FROM notificaciones
-       WHERE id_usuario = ? AND tipo = 'recomendacion' AND id_libro IS NOT NULL
-         AND estado <> 'error'
+    `SELECT id_usuario, id_libro FROM notificaciones
+       WHERE id_usuario IN (?) AND tipo = 'recomendacion'
+         AND id_libro IS NOT NULL AND estado <> 'error'
      UNION
-     SELECT id_libro FROM prestamos WHERE id_usuario = ?`,
-    [idUsuario, idUsuario],
+     SELECT id_usuario, id_libro FROM prestamos WHERE id_usuario IN (?)`,
+    [idsUsuarios, idsUsuarios],
   )
-  return new Set(filas.map((f) => f.id_libro))
+  for (const { id_usuario, id_libro } of filas) {
+    excluidos.get(id_usuario).add(id_libro)
+  }
+  return excluidos
 }
 
 /**
@@ -127,7 +137,9 @@ export async function enviarRecomendaciones({ simular = false } = {}) {
     [DIAS_ENTRE_RECOMENDACIONES],
   )
 
-  // El ranking es el mismo para todos los lectores de una organización.
+  // El ranking es el mismo para todos los lectores de una organización, y las
+  // exclusiones se traen una sola vez para todos los lectores.
+  const excluidos = await librosExcluidos(lectores.map((l) => l.id))
   const rankings = new Map()
   const envios = []
   const avisos = []
@@ -141,7 +153,7 @@ export async function enviarRecomendaciones({ simular = false } = {}) {
     }
     const libro = elegirLibroParaUsuario(
       rankings.get(lector.id_organizacion),
-      await librosExcluidos(lector.id),
+      excluidos.get(lector.id),
     )
     if (!libro) continue
 
