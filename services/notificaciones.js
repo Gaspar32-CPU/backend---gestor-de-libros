@@ -88,7 +88,7 @@ async function crearEnvio({
  * Manda todos los emails en paralelo y, cuando termina cada uno, deja
  * asentado en su fila si salió o no.
  */
-async function procesarEnvios(envios) {
+export async function procesarEnvios(envios) {
   const resultados = await Promise.allSettled(
     envios.map((envio) =>
       enviarEmail({ para: envio.para, asunto: envio.asunto, html: envio.html }),
@@ -118,6 +118,9 @@ async function procesarEnvios(envios) {
       )
     }),
   )
+
+  // Cuántos salieron bien, para quien quiera informarlo (los jobs).
+  return resultados.filter((r) => r.status === 'fulfilled' && r.value.ok).length
 }
 
 /**
