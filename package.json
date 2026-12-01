@@ -11,6 +11,7 @@
     "postinstall": "prisma generate",
     "db:seed": "node prisma/seed.js",
     "db:migrar": "bash db/migrar.sh",
+    "job:vencimiento": "node scripts/ejecutar-aviso-vencimiento.js",
     "test:unit": "node --test tests/unit/*.test.js",
     "test:integration": "node --test --test-concurrency=1 tests/integration/*.test.js"
   },
@@ -35,6 +36,7 @@
     "jsonwebtoken": "^9.0.3",
     "multer": "^2.5.0",
     "mysql2": "^3.24.2",
+    "node-cron": "^4.6.0",
     "prisma": "^7.10.0",
     "xlsx": "^0.18.5"
   },

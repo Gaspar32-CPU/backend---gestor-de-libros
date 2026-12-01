@@ -67,6 +67,7 @@ import {
   huellaDeContrasena,
 } from './services/token.js'
 import { calcularDevolucion } from './services/fechaDevolucion.js'
+import { iniciarJobAvisosVencimiento } from './jobs/avisosVencimientoJob.js'
 
 const app = express()
 const PUERTO = process.env.PORT || 3001
@@ -2687,4 +2688,5 @@ process.on('unhandledRejection', (err) => {
 
 app.listen(PUERTO, () => {
   console.log(`Servidor en http://localhost:${PUERTO}`)
+  iniciarJobAvisosVencimiento()
 })
