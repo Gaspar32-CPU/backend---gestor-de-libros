@@ -54,6 +54,12 @@ import {
   notificarRecuperacionContrasena,
 } from './services/notificaciones.js'
 import {
+  armarLimite,
+  contarPrestamosActivos,
+  notificarLimiteAlcanzado,
+  obtenerMaximoLibros,
+} from './services/limitePrestamos.js'
+import {
   generarTokenCrearContrasena,
   verificarTokenCrearContrasena,
   generarTokenRestablecerContrasena,
@@ -1870,7 +1876,18 @@ app.get(
       sql += ' ORDER BY p.fecha_prestamo DESC'
 
       const [prestamos] = await pool.query(sql, params)
-      res.json(prestamos)
+
+      // Cuántos libros tiene pedidos quien consulta y cuántos más puede
+      // pedir (siempre sobre sus propios préstamos, aunque sea admin y la
+      // lista traiga los de toda la organización).
+      const [activos, maximo] = await Promise.all([
+        contarPrestamosActivos(req.usuario.id),
+        req.usuario.organizacionId
+          ? obtenerMaximoLibros(req.usuario.organizacionId)
+          : undefined,
+      ])
+
+      res.json({ prestamos, limite: armarLimite(activos, maximo) })
     } catch (err) {
       next(err)
     }
@@ -2114,8 +2131,6 @@ app.patch(
   },
 )
 
-const MAX_PRESTAMOS_ACTIVOS = 5
-
 // POST /api/prestamos - Crear un nuevo préstamo (cualquier usuario autenticado)
 app.post('/api/prestamos', verificarToken, async (req, res, next) => {
   try {
@@ -2147,27 +2162,31 @@ app.post('/api/prestamos', verificarToken, async (req, res, next) => {
         .json({ error: 'ya_prestado', mensaje: 'Ya tenés este libro pedido' })
     }
 
-    const [[{ activos }]] = await pool.query(
-      `SELECT COUNT(*) AS activos FROM prestamos
-       WHERE id_usuario = ?
-         AND estado IN ('pendiente_retiro','activo','atrasado')`,
-      [usuarioId],
-    )
-    if (activos >= MAX_PRESTAMOS_ACTIVOS) {
-      return res.status(409).json({
-        error: 'limite_prestamos',
-        mensaje: `Ya tenés ${MAX_PRESTAMOS_ACTIVOS} libros prestados, que es el máximo. Devolvé alguno para pedir otro.`,
-      })
-    }
-
-    // El plazo y el lugar de retiro son configurables por organización
-    // (tabla configuraciones), por eso no se reciben del cliente: se buscan acá.
+    // El plazo, el lugar de retiro y el límite de libros son configurables
+    // por organización (tabla configuraciones), por eso no se reciben del
+    // cliente: se buscan acá.
     const [[configuracion]] = await pool.query(
       `SELECT dias_prestamo, lugar_retiro, lugar_devolucion, horarios,
-              permite_extension, max_extensiones, dias_extension
+              permite_extension, max_extensiones, dias_extension,
+              max_libros_por_usuario, mensajes_personalizados
        FROM configuraciones WHERE id_organizacion = ?`,
       [req.usuario.organizacionId],
     )
+
+    // pendiente_retiro cuenta como activo para el límite.
+    const activos = await contarPrestamosActivos(usuarioId)
+    const { maximo } = armarLimite(
+      activos,
+      configuracion?.max_libros_por_usuario,
+    )
+    if (activos >= maximo) {
+      return res.status(409).json({
+        error: 'limite_prestamos',
+        mensaje: `Ya tenés ${maximo} libros pedidos, el máximo de tu organización. Devolvé alguno para pedir otro.`,
+        limite: armarLimite(activos, maximo),
+      })
+    }
+
     const diasPrestamo = configuracion?.dias_prestamo ?? 30
     const lugarRetiro = configuracion?.lugar_retiro ?? null
     // Si el día que se cumple el plazo la organización está cerrada, la
@@ -2189,7 +2208,7 @@ app.post('/api/prestamos', verificarToken, async (req, res, next) => {
       ],
     )
 
-    // RF de notificaciones: avisar al admin de la organización que hay un
+    // Notificaciones: avisar al admin de la organización que hay un
     // préstamo nuevo pendiente de entrega (ver services/notificaciones.js).
     await notificarNuevoPrestamo({
       idPrestamo: resultado.insertId,
@@ -2198,8 +2217,33 @@ app.post('/api/prestamos', verificarToken, async (req, res, next) => {
       idOrganizacion: req.usuario.organizacionId,
     })
 
+    // Con este préstamo el usuario puede haber llegado al límite: en ese
+    // momento se le deja la notificación in-app y se devuelve en la
+    // respuesta para que el front la muestre al instante.
+    const limite = armarLimite(activos + 1, maximo)
+    let notificacionLimite = null
+    if (limite.alcanzado) {
+      try {
+        notificacionLimite = await notificarLimiteAlcanzado({
+          idUsuario: usuarioId,
+          idPrestamo: resultado.insertId,
+          idLibro: libroId,
+          maximo,
+          mensajesPersonalizados: configuracion?.mensajes_personalizados,
+        })
+      } catch (errorNotificacion) {
+        // El préstamo ya se creó: un fallo del aviso no lo debe tirar abajo.
+        console.error(
+          'Error al notificar el límite de libros:',
+          errorNotificacion,
+        )
+      }
+    }
+
     res.status(201).json({
       id: resultado.insertId,
+      limite,
+      notificacion: notificacionLimite,
       fecha_devolucion_esperada: fechaDevolucionEsperada,
       // { dia, apertura, cierre } del día de devolución; null si la
       // organización no configuró horarios.
