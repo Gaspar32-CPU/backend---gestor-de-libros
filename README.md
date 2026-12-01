@@ -228,20 +228,14 @@ base vacía. Los permisos del usuario se conservan.
 Si el backend no conecta o el puerto 3306 está ocupado, revisá que no esté
 corriendo también el contenedor de Docker (`docker compose stop`).
 
-### Usuario de prueba
+### Usuarios de prueba
 
-Contraseña: `password123`
+Contraseña de los dos: `password123`
 
-| Email                      | Rol    | Organización |
-| -------------------------- | ------ | ------------ |
-| `lector@anima.edu.uy` | lector | Anima BT     |
-
-El seed solo crea un lector. Para probar las pantallas de administración,
-convertí a ese usuario en admin de su organización:
-
-```sql
-UPDATE usuarios SET rol = 'admin_organizacion' WHERE email = 'lector@anima.edu.uy';
-```
+| Email                      | Rol                | Organización |
+| -------------------------- | ------------------ | ------------ |
+| `admin@anima.edu.uy`       | admin_organizacion | Anima BT     |
+| `lector@anima.edu.uy` | lector             | Anima BT     |
 
 ### Problemas comunes
 
