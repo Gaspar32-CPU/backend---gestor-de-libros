@@ -101,9 +101,12 @@ async function reservarRecomendacion({ idUsuario, idLibro, mensaje }) {
 
 /**
  * Manda las recomendaciones que correspondan hoy. Devuelve cuántos mails
- * salieron, para el log del job.
+ * salieron y el detalle de cada aviso, para el log del job.
+ *
+ * Con { simular: true } hace todo el cálculo pero no guarda ni envía nada:
+ * sirve para ver a quién le llegaría qué (script `npm run job:recomendaciones`).
  */
-export async function enviarRecomendaciones() {
+export async function enviarRecomendaciones({ simular = false } = {}) {
   const [lectores] = await pool.query(
     `SELECT u.id, u.id_organizacion, u.nombre, u.email
      FROM usuarios u
@@ -123,6 +126,7 @@ export async function enviarRecomendaciones() {
   // El ranking es el mismo para todos los lectores de una organización.
   const rankings = new Map()
   const envios = []
+  const avisos = []
 
   for (const lector of lectores) {
     if (!rankings.has(lector.id_organizacion)) {
@@ -143,6 +147,12 @@ export async function enviarRecomendaciones() {
       autor: libro.autor,
       promedio: libro.promedio,
     })
+    const enlace = enlaceLibro(libro.id)
+    if (simular) {
+      avisos.push({ para: lector.email, mensaje, enlace })
+      continue
+    }
+
     const idNotificacion = await reservarRecomendacion({
       idUsuario: lector.id,
       idLibro: libro.id,
@@ -150,14 +160,15 @@ export async function enviarRecomendaciones() {
     })
     if (!idNotificacion) continue
 
+    avisos.push({ para: lector.email, mensaje, enlace })
     envios.push({
       idNotificacion,
       para: lector.email,
       asunto: ASUNTO_RECOMENDACION,
-      html: htmlRecomendacion(mensaje, enlaceLibro(libro.id)),
+      html: htmlRecomendacion(mensaje, enlace),
     })
   }
 
   await procesarEnvios(envios)
-  return envios.length
+  return { enviados: envios.length, avisos }
 }
