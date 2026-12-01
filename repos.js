@@ -62,6 +62,7 @@ const configuracionOrganizacionDeDB = (fila) => ({
   congelarUsuarios: !!fila.congelar_usuarios,
   diasAtrasoCongelamiento: fila.dias_atraso_congelamiento,
   mensajesPersonalizados: fila.mensajes_personalizados,
+  enviarRecomendaciones: !!fila.enviar_recomendaciones,
 })
 
 // Solo los campos que existen en la tabla "planes". Lo que la landing
@@ -281,6 +282,7 @@ const COLUMNAS_CONFIGURACION = {
   congelarUsuarios: 'congelar_usuarios',
   diasAtrasoCongelamiento: 'dias_atraso_congelamiento',
   mensajesPersonalizados: 'mensajes_personalizados',
+  enviarRecomendaciones: 'enviar_recomendaciones',
 }
 
 // Columnas JSON: mysql2 las devuelve parseadas, pero para escribirlas hay que

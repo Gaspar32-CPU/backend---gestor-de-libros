@@ -61,6 +61,7 @@ import {
   huellaDeContrasena,
 } from './services/token.js'
 import { calcularDevolucion } from './services/fechaDevolucion.js'
+import { iniciarJobRecomendaciones } from './jobs/recomendacionesJob.js'
 
 const app = express()
 const PUERTO = process.env.PORT || 3001
@@ -366,6 +367,7 @@ const validarConfiguracion = (campos) => {
     congelarUsuarios,
     diasAtrasoCongelamiento,
     mensajesPersonalizados,
+    enviarRecomendaciones,
     horarios,
   } = campos
 
@@ -422,6 +424,13 @@ const validarConfiguracion = (campos) => {
     !esEnteroEntre(diasAtrasoCongelamiento, 1, 65535)
   ) {
     return 'diasAtrasoCongelamiento debe ser un entero mayor a 0 o null'
+  }
+
+  if (
+    enviarRecomendaciones !== undefined &&
+    typeof enviarRecomendaciones !== 'boolean'
+  ) {
+    return 'enviarRecomendaciones debe ser true o false'
   }
 
   if (mensajesPersonalizados !== undefined && mensajesPersonalizados !== null) {
@@ -2643,4 +2652,5 @@ process.on('unhandledRejection', (err) => {
 
 app.listen(PUERTO, () => {
   console.log(`Servidor en http://localhost:${PUERTO}`)
+  iniciarJobRecomendaciones()
 })
