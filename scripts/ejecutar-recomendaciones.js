@@ -17,14 +17,19 @@ import { enviarRecomendaciones } from '../services/recomendaciones.js'
 const simular = process.argv.includes('--simular')
 
 try {
-  const { enviados, avisos } = await enviarRecomendaciones({ simular })
+  const { enviados, fallidos, avisos } = await enviarRecomendaciones({
+    simular,
+  })
   for (const aviso of avisos) {
     console.log(`\n→ ${aviso.para}\n  ${aviso.mensaje}\n  ${aviso.enlace}`)
   }
   console.log(
     simular
       ? `\n[simulación] avisos que se enviarían: ${avisos.length} (no se guardó ni envió nada)`
-      : `\nMails enviados: ${enviados}`,
+      : `\nMails enviados: ${enviados}` +
+          (fallidos
+            ? ` · fallidos: ${fallidos} (se reintentan en la próxima corrida)`
+            : ''),
   )
 } catch (err) {
   console.error('Falló la tarea de recomendaciones:', err)
