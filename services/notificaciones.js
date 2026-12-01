@@ -335,7 +335,7 @@ export async function notificarNuevoPrestamo({
     )
   }
 
-  // El solicitante también es parte del RF de notificaciones ("al generar
+  // El solicitante también recibe aviso ("al generar
   // un préstamo"): además del aviso al admin para que prepare el libro,
   // el usuario recibe la confirmación de que su pedido quedó registrado.
   if (usuario?.email && quiereNotificaciones(usuario)) {
