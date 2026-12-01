@@ -75,9 +75,16 @@ async function reservarAviso({ idUsuario, idPrestamo, tipo, mensaje }) {
 
 /**
  * Revisa los préstamos activos y manda los avisos que correspondan hoy.
- * Devuelve cuántos mails salieron, para el log del job.
+ * Devuelve cuántos mails salieron y el detalle de cada aviso, para el log
+ * del job.
+ *
+ * `ahora` permite probar con otra fecha. Con { simular: true } hace todo el
+ * cálculo pero no guarda ni envía nada (script `npm run job:vencimiento`).
  */
-export async function enviarAvisosVencimiento(ahora = new Date()) {
+export async function enviarAvisosVencimiento(
+  ahora = new Date(),
+  { simular = false } = {},
+) {
   const [prestamos] = await pool.query(
     `SELECT p.id, p.id_libro, p.id_usuario, p.fecha_devolucion_esperada,
             l.titulo,
@@ -92,6 +99,7 @@ export async function enviarAvisosVencimiento(ahora = new Date()) {
   )
 
   const envios = []
+  const avisos = []
   for (const prestamo of prestamos) {
     const restantes = diasHabilesRestantes(
       ahora,
@@ -122,6 +130,12 @@ export async function enviarAvisosVencimiento(ahora = new Date()) {
         prestamo.lugar_devolucion ?? prestamo.lugar_retiro ?? 'la biblioteca',
     })
 
+    const enlace = enlaceLibro(prestamo.id_libro)
+    if (simular) {
+      avisos.push({ para: prestamo.email, tipo, mensaje, enlace })
+      continue
+    }
+
     const idNotificacion = await reservarAviso({
       idUsuario: prestamo.id_usuario,
       idPrestamo: prestamo.id,
@@ -130,14 +144,15 @@ export async function enviarAvisosVencimiento(ahora = new Date()) {
     })
     if (!idNotificacion) continue
 
+    avisos.push({ para: prestamo.email, tipo, mensaje, enlace })
     envios.push({
       idNotificacion,
       para: prestamo.email,
       asunto: 'Se acerca la fecha de devolución de tu libro',
-      html: htmlAviso(mensaje, enlaceLibro(prestamo.id_libro)),
+      html: htmlAviso(mensaje, enlace),
     })
   }
 
   await procesarEnvios(envios)
-  return envios.length
+  return { enviados: envios.length, avisos }
 }

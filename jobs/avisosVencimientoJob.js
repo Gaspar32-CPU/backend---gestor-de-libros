@@ -14,7 +14,7 @@ export function iniciarJobAvisosVencimiento() {
   const horario = process.env.AVISOS_VENCIMIENTO_CRON || HORARIO_POR_DEFECTO
   return cron.schedule(horario, async () => {
     try {
-      const enviados = await enviarAvisosVencimiento()
+      const { enviados } = await enviarAvisosVencimiento()
       console.log(`[avisos-vencimiento] avisos enviados: ${enviados}`)
     } catch (err) {
       console.error('[avisos-vencimiento] falló la tarea diaria:', err)
