@@ -35,11 +35,15 @@ INSERT INTO configuraciones (id_organizacion, nombre_app, logo, color_primario, 
   (3, 'Biblioteca Anima BTT',   'https://www.ceaosa.com.uy/wp-content/uploads/2021/12/anima.png',
       '#047857', '#6EE7B7', 2, 'Recepción sede Anima BTT', NULL, 15, 1, 1, 30, 0, NULL);
 
--- Usuario de prueba: un único lector (Mauro Aires), de Anima BT (org 1).
--- Contraseña: "password123"
+-- Usuarios de prueba de Anima BT (org 1): Mauro Aires (lector) y un admin.
+-- Contraseña de los dos: "password123"
+-- Mauro va primero: LAST_INSERT_ID() de un INSERT de varias filas devuelve el
+-- id de la primera, y los datos de abajo (préstamos, reseñas) son de Mauro.
 INSERT INTO usuarios (id_organizacion, ci, nombre, email, telefono, contrasena, rol) VALUES
   (1, '10000002', 'Mauro Aires', 'mauro.aires@anima.edu.uy', '099100002',
-   '$2b$10$CsPYZnO.L4G/AiV/.iKh5.yvMlopWoT8cHAY/m4tuWLhVy0TUoYde', 'lector');
+   '$2b$10$CsPYZnO.L4G/AiV/.iKh5.yvMlopWoT8cHAY/m4tuWLhVy0TUoYde', 'lector'),
+  (1, '10000001', 'Admin Uno',   'admin@anima.edu.uy',       '099100001',
+   '$2b$10$CsPYZnO.L4G/AiV/.iKh5.yvMlopWoT8cHAY/m4tuWLhVy0TUoYde', 'admin_organizacion');
 SET @id_mauro = LAST_INSERT_ID();
 
 INSERT INTO libros (id_organizacion, titulo, autor, generos, editorial, isbn, fecha_pub, stock, portada) VALUES
