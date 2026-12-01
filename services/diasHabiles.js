@@ -5,6 +5,21 @@
 // Si la organización no configuró horarios (o no tiene ningún día abierto),
 // todos los días cuentan, igual que en calcularDevolucion.
 
+/**
+ * Horarios tal como vienen de la base: mysql2 suele devolver el JSON ya
+ * parseado, pero según el motor puede llegar como texto. Si el texto está
+ * mal formado devuelve null (se tratan todos los días como hábiles) en vez
+ * de cortar la tarea diaria para todos los préstamos.
+ */
+export function leerHorarios(valor) {
+  if (typeof valor !== 'string') return valor
+  try {
+    return JSON.parse(valor)
+  } catch {
+    return null
+  }
+}
+
 function inicioDelDia(fecha) {
   const d = new Date(fecha)
   d.setHours(0, 0, 0, 0)

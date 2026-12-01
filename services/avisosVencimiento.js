@@ -12,7 +12,7 @@
 import { pool } from '../db.js'
 import { escaparHtml } from './escaparHtml.js'
 import { plantillaEmail } from './plantillaEmail.js'
-import { diasHabilesRestantes } from './diasHabiles.js'
+import { diasHabilesRestantes, leerHorarios } from './diasHabiles.js'
 import { elegirMensaje, renderizarMensaje } from './mensajesConfigurables.js'
 import { procesarEnvios } from './notificaciones.js'
 
@@ -106,9 +106,7 @@ export async function enviarAvisosVencimiento(
     const restantes = diasHabilesRestantes(
       ahora,
       prestamo.fecha_devolucion_esperada,
-      typeof prestamo.horarios === 'string'
-        ? JSON.parse(prestamo.horarios)
-        : prestamo.horarios,
+      leerHorarios(prestamo.horarios),
     )
     const tipo = UMBRALES.get(restantes)
     if (!tipo) continue
