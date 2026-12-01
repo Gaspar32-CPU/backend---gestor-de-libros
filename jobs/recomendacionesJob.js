@@ -15,8 +15,10 @@ export function iniciarJobRecomendaciones() {
   const horario = process.env.RECOMENDACIONES_CRON || HORARIO_POR_DEFECTO
   return cron.schedule(horario, async () => {
     try {
-      const { enviados } = await enviarRecomendaciones()
-      console.log(`[recomendaciones] mails enviados: ${enviados}`)
+      const { enviados, fallidos } = await enviarRecomendaciones()
+      console.log(
+        `[recomendaciones] mails enviados: ${enviados}, fallidos: ${fallidos}`,
+      )
     } catch (err) {
       console.error('[recomendaciones] falló la tarea diaria:', err)
     }

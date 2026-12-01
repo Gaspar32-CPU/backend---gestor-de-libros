@@ -118,6 +118,9 @@ export async function procesarEnvios(envios) {
       )
     }),
   )
+
+  // Cuántos salieron bien, para quien quiera informarlo (los jobs).
+  return resultados.filter((r) => r.status === 'fulfilled' && r.value.ok).length
 }
 
 /**

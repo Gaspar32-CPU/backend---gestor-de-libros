@@ -73,6 +73,7 @@ async function librosExcluidos(idUsuario) {
   const [filas] = await pool.query(
     `SELECT id_libro FROM notificaciones
        WHERE id_usuario = ? AND tipo = 'recomendacion' AND id_libro IS NOT NULL
+         AND estado <> 'error'
      UNION
      SELECT id_libro FROM prestamos WHERE id_usuario = ?`,
     [idUsuario, idUsuario],
@@ -83,7 +84,8 @@ async function librosExcluidos(idUsuario) {
 /**
  * Guarda la notificación si el usuario no recibió otra recomendación en los
  * últimos DIAS_ENTRE_RECOMENDACIONES días. Devuelve el id o null si todavía
- * no corresponde (evita duplicados aunque el job corra dos veces).
+ * no corresponde (evita duplicados aunque el job corra dos veces). Un envío
+ * que falló (estado 'error') no cuenta: se reintenta en la próxima corrida.
  */
 async function reservarRecomendacion({ idUsuario, idLibro, mensaje }) {
   const [resultado] = await pool.query(
@@ -92,6 +94,7 @@ async function reservarRecomendacion({ idUsuario, idLibro, mensaje }) {
      WHERE NOT EXISTS (
        SELECT 1 FROM notificaciones
        WHERE id_usuario = ? AND tipo = 'recomendacion' AND canal = 'email'
+         AND estado <> 'error'
          AND fecha_envio > DATE_SUB(NOW(), INTERVAL ? DAY)
      )`,
     [idUsuario, idLibro, mensaje, idUsuario, DIAS_ENTRE_RECOMENDACIONES],
@@ -101,7 +104,7 @@ async function reservarRecomendacion({ idUsuario, idLibro, mensaje }) {
 
 /**
  * Manda las recomendaciones que correspondan hoy. Devuelve cuántos mails
- * salieron y el detalle de cada aviso, para el log del job.
+ * salieron, cuántos fallaron y el detalle de cada aviso, para el log del job.
  *
  * Con { simular: true } hace todo el cálculo pero no guarda ni envía nada:
  * sirve para ver a quién le llegaría qué (script `npm run job:recomendaciones`).
@@ -118,6 +121,7 @@ export async function enviarRecomendaciones({ simular = false } = {}) {
          SELECT 1 FROM notificaciones n
          WHERE n.id_usuario = u.id AND n.tipo = 'recomendacion'
            AND n.canal = 'email'
+           AND n.estado <> 'error'
            AND n.fecha_envio > DATE_SUB(NOW(), INTERVAL ? DAY)
        )`,
     [DIAS_ENTRE_RECOMENDACIONES],
@@ -169,6 +173,6 @@ export async function enviarRecomendaciones({ simular = false } = {}) {
     })
   }
 
-  await procesarEnvios(envios)
-  return { enviados: envios.length, avisos }
+  const enviados = await procesarEnvios(envios)
+  return { enviados, fallidos: envios.length - enviados, avisos }
 }
