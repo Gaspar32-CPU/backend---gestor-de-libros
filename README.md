@@ -1,3 +1,67 @@
+# Bookly — Backend
+
+API de **Bookly**, un sistema web para gestionar préstamos de libros de una
+biblioteca. Cada organización (liceo, instituto, biblioteca) tiene su propio
+catálogo, usuarios y configuración.
+
+El frontend vive en otro repositorio:
+[Gestion-de-Libros](https://github.com/Gaspar32-CPU/Gestion-de-Libros).
+
+## Qué hace
+
+- Catálogo de libros con búsqueda, reseñas, búsqueda por ISBN (Google Books y
+  Open Library) e importación desde Excel.
+- Préstamos: pedir, retirar, devolver, cancelar y extender, con límite de libros
+  por usuario configurable.
+- Notificaciones por mail (nuevo préstamo, retiro, devolución, extensión) y
+  tareas diarias: aviso a 10 y 1 día hábil del vencimiento y recomendación
+  mensual de libros.
+- Configuración por organización: logo, colores, horarios, plazos, textos de los
+  avisos y más.
+- Reportes de problemas y soporte, planes y pagos.
+
+## Stack
+
+Node.js 20.6+ · Express 5 · MySQL 8.4 (driver `mysql2`) · JWT · Brevo (emails) ·
+`node-cron` (tareas programadas).
+
+## Empezar
+
+1. Levantar la base y cargar los datos de prueba (ver
+   [Base de datos local](#base-de-datos-local)).
+2. Copiar las variables de entorno: `cp .env.example .env`.
+3. Instalar y arrancar: `npm install && npm run dev`. La API queda en
+   http://localhost:3001.
+
+Variables que el servidor **necesita para arrancar** (el resto es opcional):
+
+| Variable                                                  | Para qué                                                                                                     |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `JWT_SECRET`                                              | Firma de los tokens de sesión.                                                                               |
+| `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | Conexión a MySQL (los valores del ejemplo sirven con Docker).                                                |
+| `BREVO_API_KEY`, `BREVO_FROM_EMAIL`, `BREVO_FROM_NAME`    | Envío de emails. Hay que definirlas; en desarrollo pueden ser valores falsos (los mails simplemente fallan). |
+| `FRONTEND_URL`                                            | Para armar los links de los mails (`http://localhost:5173`).                                                 |
+
+## Scripts
+
+| Comando                                    | Qué hace                                                     |
+| ------------------------------------------ | ------------------------------------------------------------ |
+| `npm run dev`                              | Arranca la API.                                              |
+| `npm test`                                 | Tests unitarios (no usan base de datos ni mandan mails).     |
+| `npm run test:integration`                 | Tests de integración (necesitan MySQL).                      |
+| `npm run format` / `npm run format:check`  | Prettier.                                                    |
+| `npm run db:migrar`                        | Aplica las migraciones pendientes (ver más abajo).           |
+| `npm run job:vencimiento -- --simular`     | Prueba a mano el aviso de vencimiento, sin enviar nada.      |
+| `npm run job:recomendaciones -- --simular` | Prueba a mano las recomendaciones por mail, sin enviar nada. |
+
+## Contribuir
+
+Los PRs son bienvenidos. Leé la [guía de contribución](CONTRIBUTING.md): `develop`
+está protegido, así que se trabaja en una rama propia (o en un fork) y se abre un
+pull request, que tiene que ser aprobado antes de mergear.
+
+---
+
 ## Base de datos local
 
 El proyecto usa MySQL 8.4 en Docker. No hace falta instalar MySQL en la máquina.
@@ -20,14 +84,14 @@ cp .env.example .env
 
 # 3. Instalar dependencias y arrancar
 npm install
-node index.js
+npm run dev
 ```
 
 La primera vez, Docker descarga la imagen y ejecuta los scripts de `db/init/`,
 que crean el esquema y cargan datos de prueba. Puede tardar un minuto.
 
 Verificar que todo funciona: http://localhost:3001/api/salud
-Debe responder `{"ok":true,"db":"conectada","libros":5}`.
+Debe responder algo como `{"ok":true,"db":"conectada","libros":15}` (la cantidad de libros del seed).
 
 ### Comandos frecuentes
 
@@ -164,16 +228,20 @@ base vacía. Los permisos del usuario se conservan.
 Si el backend no conecta o el puerto 3306 está ocupado, revisá que no esté
 corriendo también el contenedor de Docker (`docker compose stop`).
 
-### Usuarios de prueba
+### Usuario de prueba
 
-Contraseña de todos: `password123`
+Contraseña: `password123`
 
-| Email                       | Rol                | Organización   |
-| --------------------------- | ------------------ | -------------- |
-| `super@plataforma.com`      | admin_plataforma   | —              |
-| `admin@liceodemo1.edu.uy`   | admin_organizacion | Liceo Demo Uno |
-| `lectora@liceodemo1.edu.uy` | lector             | Liceo Demo Uno |
-| `admin@liceodemo2.edu.uy`   | admin_organizacion | Liceo Demo Dos |
+| Email                      | Rol    | Organización |
+| -------------------------- | ------ | ------------ |
+| `mauro.aires@anima.edu.uy` | lector | Anima BT     |
+
+El seed solo crea un lector. Para probar las pantallas de administración,
+convertí a ese usuario en admin de su organización:
+
+```sql
+UPDATE usuarios SET rol = 'admin_organizacion' WHERE email = 'mauro.aires@anima.edu.uy';
+```
 
 ### Problemas comunes
 
