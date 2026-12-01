@@ -59,6 +59,8 @@ CREATE TABLE configuraciones (
     congelar_usuarios         TINYINT(1) NOT NULL DEFAULT 0,
     dias_atraso_congelamiento SMALLINT UNSIGNED,
     mensajes_personalizados   JSON,
+    -- Mail mensual de recomendaciones (ver migración 016).
+    enviar_recomendaciones    TINYINT(1) NOT NULL DEFAULT 1,
     PRIMARY KEY (id),
     UNIQUE KEY uq_config_org (id_organizacion),
     CONSTRAINT fk_config_org FOREIGN KEY (id_organizacion)
@@ -203,6 +205,8 @@ CREATE TABLE notificaciones (
     id            INT UNSIGNED NOT NULL AUTO_INCREMENT,
     id_usuario    INT UNSIGNED NOT NULL,
     id_prestamo   INT UNSIGNED NULL,
+    -- Libro al que enlaza el aviso, p. ej. la recomendación (ver migración 016).
+    id_libro      INT UNSIGNED NULL,
     tipo          ENUM('nuevo_prestamo','listo_para_retiro','vencimiento_10_dias',
                        'vencimiento_1_dia','limite_alcanzado','recomendacion','nuevo_libro',
                        'extension_prestamo','retiro_libro','devolucion_libro') NOT NULL,
@@ -218,10 +222,13 @@ CREATE TABLE notificaciones (
     PRIMARY KEY (id),
     KEY idx_notif_usuario_leida (id_usuario, leida),
     KEY idx_notif_prestamo (id_prestamo),
+    KEY idx_notif_libro (id_libro),
     CONSTRAINT fk_notif_usuario FOREIGN KEY (id_usuario)
         REFERENCES usuarios(id) ON DELETE CASCADE,
     CONSTRAINT fk_notif_prestamo FOREIGN KEY (id_prestamo)
-        REFERENCES prestamos(id) ON DELETE CASCADE
+        REFERENCES prestamos(id) ON DELETE CASCADE,
+    CONSTRAINT fk_notif_libro FOREIGN KEY (id_libro)
+        REFERENCES libros(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- ---------------------------------------------------------------------
