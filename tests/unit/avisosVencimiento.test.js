@@ -1,6 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { diasHabilesRestantes } from '../../services/diasHabiles.js'
+import {
+  diasHabilesRestantes,
+  leerHorarios,
+} from '../../services/diasHabiles.js'
 import {
   elegirMensaje,
   renderizarMensaje,
@@ -89,4 +92,13 @@ test('UT-BE-VEN-08 Sin configuración usa el texto por defecto; desactivado no a
 test('UT-BE-VEN-09 El mail enlaza a la ficha del libro', () => {
   process.env.FRONTEND_URL = 'http://localhost:5173'
   assert.equal(enlaceLibro(42), 'http://localhost:5173/libro/42')
+})
+
+test('UT-BE-VEN-10 Horarios mal formados no cortan el job: se tratan como sin horarios', () => {
+  assert.equal(leerHorarios('{esto no es json'), null)
+  assert.deepEqual(leerHorarios('[{"dia":1,"abierto":true}]'), [
+    { dia: 1, abierto: true },
+  ])
+  assert.equal(leerHorarios(SEMANA), SEMANA)
+  assert.equal(diasHabilesRestantes(VIERNES, LUNES, leerHorarios('x')), 3)
 })
