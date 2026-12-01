@@ -34,7 +34,7 @@ if (argFecha) {
 }
 
 try {
-  const { enviados, avisos } = await enviarAvisosVencimiento(ahora, {
+  const { enviados, fallidos, avisos } = await enviarAvisosVencimiento(ahora, {
     simular,
   })
   console.log(`Fecha tomada como hoy: ${ahora.toLocaleDateString('es-AR')}`)
@@ -46,7 +46,10 @@ try {
   console.log(
     simular
       ? `\n[simulación] avisos que se enviarían: ${avisos.length} (no se guardó ni envió nada)`
-      : `\nMails enviados: ${enviados}`,
+      : `\nMails enviados: ${enviados}` +
+          (fallidos
+            ? ` · fallidos: ${fallidos} (se reintentan en la próxima corrida)`
+            : ''),
   )
 } catch (err) {
   console.error('Falló la tarea de avisos de vencimiento:', err)
