@@ -1,4 +1,4 @@
-# Pruebas unitarias de Bookly — KAN-242
+# Pruebas unitarias de Bookly
 
 Se ejecutan con el runner incorporado de Node.js 24. No levantan el servidor,
 no consultan MySQL y no envían correos. Los datos y secretos usados son ficticios.
