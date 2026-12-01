@@ -1,7 +1,7 @@
 // prisma/seed.js
 //
-// Seed mínimo para desarrollo: una sola organización (Ánima), un único lector
-// (Mauro), un catálogo de libros, y préstamos y reseñas que
+// Seed mínimo para desarrollo: una sola organización (Ánima), un admin, un
+// único lector (Mauro), un catálogo de libros, y préstamos y reseñas que
 // vinculan a esos lectores con esos libros para poder probar el front sin
 // tener que cargar datos a mano.
 //
@@ -12,6 +12,7 @@ import bcrypt from 'bcrypt'
 import { pool } from '../db.js'
 
 const DOMINIO_ANIMA = 'anima.edu.uy'
+const EMAIL_ADMIN = `admin@${DOMINIO_ANIMA}`
 const CONTRASENA_POR_DEFECTO = 'password123'
 const LUGAR_RETIRO = 'Sala de tutores'
 
@@ -305,6 +306,22 @@ async function seed() {
 
     const contrasenaHasheada = await bcrypt.hash(CONTRASENA_POR_DEFECTO, 10)
 
+    await conexion.query(
+      `INSERT INTO usuarios (id_organizacion, ci, nombre, apellido, email, telefono, contrasena, rol, activo)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        idOrganizacion,
+        '00000000',
+        'Admin',
+        'Ánima',
+        EMAIL_ADMIN,
+        '000000000',
+        contrasenaHasheada,
+        'admin_organizacion',
+        true,
+      ],
+    )
+
     const idsLectores = []
     for (const lector of LECTORES) {
       const [lectorResultado] = await conexion.query(
@@ -449,7 +466,7 @@ async function seed() {
 
     await conexion.commit()
     console.log(
-      `Seed completo: organización "${DOMINIO_ANIMA}", ${LECTORES.length} lector (contraseña: ${CONTRASENA_POR_DEFECTO}), ${LIBROS.length} libros, ${totalPrestamos} préstamos, ${totalResenas} reseñas.`,
+      `Seed completo: organización "${DOMINIO_ANIMA}", admin "${EMAIL_ADMIN}" y ${LECTORES.length} lector (contraseña: ${CONTRASENA_POR_DEFECTO}), ${LIBROS.length} libros, ${totalPrestamos} préstamos, ${totalResenas} reseñas.`,
     )
   } catch (error) {
     await conexion.rollback()
