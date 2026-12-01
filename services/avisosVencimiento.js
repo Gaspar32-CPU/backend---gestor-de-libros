@@ -56,7 +56,8 @@ function htmlAviso(mensaje, link) {
 }
 
 /**
- * Marca el aviso como enviado para ese préstamo y umbral. Devuelve el id
+ * Marca el aviso como enviado para ese préstamo y umbral (un envío que falló,
+ * estado 'error', no cuenta: se reintenta en la próxima corrida). Devuelve el id
  * de la notificación, o null si ya existía (evita duplicados aunque el job
  * corra dos veces el mismo día).
  */
@@ -67,6 +68,7 @@ async function reservarAviso({ idUsuario, idPrestamo, tipo, mensaje }) {
      WHERE NOT EXISTS (
        SELECT 1 FROM notificaciones
        WHERE id_prestamo = ? AND tipo = ? AND canal = 'email'
+         AND estado <> 'error'
      )`,
     [idUsuario, idPrestamo, tipo, mensaje, idPrestamo, tipo],
   )
@@ -153,6 +155,6 @@ export async function enviarAvisosVencimiento(
     })
   }
 
-  await procesarEnvios(envios)
-  return { enviados: envios.length, avisos }
+  const enviados = await procesarEnvios(envios)
+  return { enviados, fallidos: envios.length - enviados, avisos }
 }
