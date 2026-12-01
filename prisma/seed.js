@@ -1,7 +1,7 @@
 // prisma/seed.js
 //
-// Seed mínimo para desarrollo: una sola organización (Ánima), un admin y un
-// grupo de lectores, un catálogo de libros, y préstamos y reseñas que
+// Seed mínimo para desarrollo: una sola organización (Ánima), un único lector
+// (Mauro), un catálogo de libros, y préstamos y reseñas que
 // vinculan a esos lectores con esos libros para poder probar el front sin
 // tener que cargar datos a mano.
 //
@@ -12,7 +12,6 @@ import bcrypt from 'bcrypt'
 import { pool } from '../db.js'
 
 const DOMINIO_ANIMA = 'anima.edu.uy'
-const EMAIL_ADMIN = `admin@${DOMINIO_ANIMA}`
 const CONTRASENA_POR_DEFECTO = 'password123'
 const LUGAR_RETIRO = 'Sala de tutores'
 
@@ -32,55 +31,6 @@ const LECTORES = [
     apellido: 'Aires',
     correo: `mauro.aires@${DOMINIO_ANIMA}`,
     telefono: '099100001',
-  },
-  {
-    ci: '10100002',
-    nombre: 'Angelina',
-    apellido: 'López',
-    correo: `angelina.lopez@${DOMINIO_ANIMA}`,
-    telefono: '099100002',
-  },
-  {
-    ci: '10100003',
-    nombre: 'Alex',
-    apellido: 'Vasconcelo',
-    correo: `alex.vasconcelo@${DOMINIO_ANIMA}`,
-    telefono: '099100003',
-  },
-  {
-    ci: '10100004',
-    nombre: 'Valentina',
-    apellido: 'Barrios',
-    correo: `valentina.barrios@${DOMINIO_ANIMA}`,
-    telefono: '099100004',
-  },
-  {
-    ci: '10100005',
-    nombre: 'Luciano',
-    apellido: 'Vargas',
-    correo: `luciano.vargas@${DOMINIO_ANIMA}`,
-    telefono: '099100005',
-  },
-  {
-    ci: '10100006',
-    nombre: 'Ariana',
-    apellido: 'Rodríguez',
-    correo: `ariana.rodriguez@${DOMINIO_ANIMA}`,
-    telefono: '099100006',
-  },
-  {
-    ci: '10100007',
-    nombre: 'Gianna',
-    apellido: 'Vasconcelo',
-    correo: `gianna.vasconcelo@${DOMINIO_ANIMA}`,
-    telefono: '099100007',
-  },
-  {
-    ci: '10100008',
-    nombre: 'Leandro',
-    apellido: 'Benítez',
-    correo: `leandro.benitez@${DOMINIO_ANIMA}`,
-    telefono: '099100008',
   },
 ]
 
@@ -354,22 +304,6 @@ async function seed() {
     const idOrganizacion = orgResultado.insertId
 
     const contrasenaHasheada = await bcrypt.hash(CONTRASENA_POR_DEFECTO, 10)
-    const [adminResultado] = await conexion.query(
-      `INSERT INTO usuarios (id_organizacion, ci, nombre, apellido, email, telefono, contrasena, rol, activo)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
-        idOrganizacion,
-        '00000000',
-        'Admin',
-        'Ánima',
-        EMAIL_ADMIN,
-        '000000000',
-        contrasenaHasheada,
-        'admin_organizacion',
-        true,
-      ],
-    )
-    const idAdmin = adminResultado.insertId
 
     const idsLectores = []
     for (const lector of LECTORES) {
@@ -515,7 +449,7 @@ async function seed() {
 
     await conexion.commit()
     console.log(
-      `Seed completo: organización "${DOMINIO_ANIMA}", admin "${EMAIL_ADMIN}" (contraseña: ${CONTRASENA_POR_DEFECTO}), ${LECTORES.length} lectores, ${LIBROS.length} libros, ${totalPrestamos} préstamos, ${totalResenas} reseñas.`,
+      `Seed completo: organización "${DOMINIO_ANIMA}", ${LECTORES.length} lector (contraseña: ${CONTRASENA_POR_DEFECTO}), ${LIBROS.length} libros, ${totalPrestamos} préstamos, ${totalResenas} reseñas.`,
     )
   } catch (error) {
     await conexion.rollback()
