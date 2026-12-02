@@ -232,10 +232,10 @@ corriendo también el contenedor de Docker (`docker compose stop`).
 
 Contraseña de los dos: `password123`
 
-| Email                      | Rol                | Organización |
-| -------------------------- | ------------------ | ------------ |
-| `admin@anima.edu.uy`       | admin_organizacion | Anima BT     |
-| `mauro.aires@anima.edu.uy` | lector             | Anima BT     |
+| Email                 | Rol                | Organización |
+| --------------------- | ------------------ | ------------ |
+| `admin@anima.edu.uy`  | admin_organizacion | Anima BT     |
+| `lector@anima.edu.uy` | lector             | Anima BT     |
 
 ### Problemas comunes
 

@@ -35,16 +35,16 @@ INSERT INTO configuraciones (id_organizacion, nombre_app, logo, color_primario, 
   (3, 'Biblioteca Anima BTT',   'https://www.ceaosa.com.uy/wp-content/uploads/2021/12/anima.png',
       '#047857', '#6EE7B7', 2, 'Recepción sede Anima BTT', NULL, 15, 1, 1, 30, 0, NULL);
 
--- Usuarios de prueba de Anima BT (org 1): Mauro Aires (lector) y un admin.
+-- Usuarios de prueba de Anima BT (org 1): un lector y un admin.
 -- Contraseña de los dos: "password123"
--- Mauro va primero: LAST_INSERT_ID() de un INSERT de varias filas devuelve el
--- id de la primera, y los datos de abajo (préstamos, reseñas) son de Mauro.
+-- El lector va primero: LAST_INSERT_ID() de un INSERT de varias filas devuelve el
+-- id de la primera, y los datos de abajo (préstamos, reseñas) son del lector.
 INSERT INTO usuarios (id_organizacion, ci, nombre, email, telefono, contrasena, rol) VALUES
-  (1, '10000002', 'Mauro Aires', 'mauro.aires@anima.edu.uy', '099100002',
+  (1, '10000002', 'Lector Demo', 'lector@anima.edu.uy',      '099100002',
    '$2b$10$CsPYZnO.L4G/AiV/.iKh5.yvMlopWoT8cHAY/m4tuWLhVy0TUoYde', 'lector'),
   (1, '10000001', 'Admin Uno',   'admin@anima.edu.uy',       '099100001',
    '$2b$10$CsPYZnO.L4G/AiV/.iKh5.yvMlopWoT8cHAY/m4tuWLhVy0TUoYde', 'admin_organizacion');
-SET @id_mauro = LAST_INSERT_ID();
+SET @id_lector = LAST_INSERT_ID();
 
 INSERT INTO libros (id_organizacion, titulo, autor, generos, editorial, isbn, fecha_pub, stock, portada) VALUES
   (1, 'Cien años de soledad',      'Gabriel García Márquez', JSON_ARRAY('Novela'),          'Sudamericana', '9780307474728', '1967-05-30', 3, 'https://covers.openlibrary.org/b/isbn/9780307474728-L.jpg'),
@@ -64,12 +64,12 @@ INSERT INTO libros (id_organizacion, titulo, autor, generos, editorial, isbn, fe
   (1, 'Los detectives salvajes',                'Roberto Bolaño',             JSON_ARRAY('Novela'),             'Anagrama',      '9788433968365', '1998-01-01', 2, 'https://covers.openlibrary.org/b/isbn/9788433968365-L.jpg');
 
 INSERT INTO prestamos (id_usuario, id_libro, id_organizacion, fecha_devolucion_esperada, lugar_retiro, estado) VALUES
-  (@id_mauro, 1, 1, DATE_ADD(NOW(), INTERVAL 30 DAY), 'Mostrador principal', 'activo'),
-  (@id_mauro, 2, 1, DATE_SUB(NOW(), INTERVAL 3 DAY),  'Mostrador principal', 'atrasado');
+  (@id_lector, 1, 1, DATE_ADD(NOW(), INTERVAL 30 DAY), 'Mostrador principal', 'activo'),
+  (@id_lector, 2, 1, DATE_SUB(NOW(), INTERVAL 3 DAY),  'Mostrador principal', 'atrasado');
 
 INSERT INTO resenas (id_usuario, id_libro, id_organizacion, calificacion, comentario) VALUES
-  (@id_mauro, 1, 1, 5, 'Excelente, muy recomendable.'),
-  (@id_mauro, 2, 1, 4, NULL);
+  (@id_lector, 1, 1, 5, 'Excelente, muy recomendable.'),
+  (@id_lector, 2, 1, 4, NULL);
 
 INSERT INTO notificaciones (id_usuario, id_prestamo, tipo, mensaje) VALUES
-  (@id_mauro, 2, 'vencimiento_1_dia', 'Tu préstamo de Fahrenheit 451 está atrasado.');
+  (@id_lector, 2, 'vencimiento_1_dia', 'Tu préstamo de Fahrenheit 451 está atrasado.');

@@ -1,7 +1,7 @@
 // prisma/seed.js
 //
 // Seed mínimo para desarrollo: una sola organización (Ánima), un admin, un
-// único lector (Mauro), un catálogo de libros, y préstamos y reseñas que
+// único lector (Lector Demo), un catálogo de libros, y préstamos y reseñas que
 // vinculan a esos lectores con esos libros para poder probar el front sin
 // tener que cargar datos a mano.
 //
@@ -28,9 +28,9 @@ const diasDesdeHoy = (dias) => new Date(Date.now() + dias * UN_DIA_MS)
 const LECTORES = [
   {
     ci: '10100001',
-    nombre: 'Mauro',
-    apellido: 'Aires',
-    correo: `mauro.aires@${DOMINIO_ANIMA}`,
+    nombre: 'Lector',
+    apellido: 'Demo',
+    correo: `lector@${DOMINIO_ANIMA}`,
     telefono: '099100001',
   },
 ]
