@@ -1,7 +1,7 @@
 // prisma/seed.js
 //
 // Seed mínimo para desarrollo: una sola organización (Ánima), un admin, un
-// único lector (Lector), un catálogo de libros, y préstamos y reseñas que
+// único lector (Lector Demo), un catálogo de libros, y préstamos y reseñas que
 // vinculan a esos lectores con esos libros para poder probar el front sin
 // tener que cargar datos a mano.
 //
